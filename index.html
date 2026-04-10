@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lexical Pattern Analyzer — Finite Automata</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="bg-grid"></div>
+
+<header>
+    <div class="header-tag">Theory of Computation — Project</div>
+    <h1>Lexical Pattern Analyzer</h1>
+    <p class="subtitle">using <span class="accent">Finite Automata</span></p>
+    <div class="header-meta">DFA · Tokenizer · Symbol Table · Token Frequency Analysis</div>
+</header>
+
+<main>
+
+    <!-- ── HOW IT WORKS ─────────────────────────── -->
+    <section class="card how-it-works">
+        <h2>How It Works</h2>
+        <div class="concept-grid">
+            <div class="concept-item">
+                <div class="concept-icon">q₀</div>
+                <div class="concept-text">
+                    <strong>START State</strong>
+                    <span>Every character enters the DFA from the initial state q₀</span>
+                </div>
+            </div>
+            <div class="concept-item">
+                <div class="concept-icon">δ</div>
+                <div class="concept-text">
+                    <strong>Transition Function</strong>
+                    <span>δ(state, char) → next state, based on character class</span>
+                </div>
+            </div>
+            <div class="concept-item">
+                <div class="concept-icon">✓</div>
+                <div class="concept-text">
+                    <strong>Accept State</strong>
+                    <span>When a complete lexeme is recognized, a token is emitted</span>
+                </div>
+            </div>
+            <div class="concept-item">
+                <div class="concept-icon">✗</div>
+                <div class="concept-text">
+                    <strong>Error State</strong>
+                    <span>Invalid characters or patterns go to the error/dead state</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── DFA DIAGRAM ──────────────────────────── -->
+    <section class="card dfa-section">
+        <h2>DFA State Diagram</h2>
+        <p class="section-sub">Each token type has its own path through the automaton. The currently active state glows when you analyze code.</p>
+
+        <div class="dfa-wrapper">
+            <svg id="dfaSvg" viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                        <polygon points="0 0, 8 3, 0 6" fill="#555" />
+                    </marker>
+                    <marker id="arrowhead-active" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                        <polygon points="0 0, 8 3, 0 6" fill="#00e5a0" />
+                    </marker>
+                    <marker id="arrowhead-err" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                        <polygon points="0 0, 8 3, 0 6" fill="#ff4d6d" />
+                    </marker>
+                    <filter id="glow-green">
+                        <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                        <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                    <filter id="glow-red">
+                        <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                        <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                </defs>
+
+                <!-- Entry arrow to START -->
+                <line x1="20" y1="170" x2="58" y2="170" stroke="#555" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+                <text x="10" y="166" font-size="9" fill="#666" font-family="JetBrains Mono">start</text>
+
+                <!-- START (q0) -->
+                <g id="state-q0" class="dfa-state">
+                    <circle cx="90" cy="170" r="32" class="state-circle"/>
+                    <circle cx="90" cy="170" r="26" class="state-inner-ring" opacity="0.3"/>
+                    <text x="90" y="167" class="state-label">q₀</text>
+                    <text x="90" y="180" class="state-name">START</text>
+                </g>
+
+                <!-- Arrows from START -->
+                <!-- → q1 INT (up-left) -->
+                <path d="M 108 142 Q 190 60 260 70" stroke="#555" stroke-width="1.3" fill="none" marker-end="url(#arrowhead)"/>
+                <text x="170" y="78" class="trans-label">digit</text>
+
+                <!-- → q2 FLOAT (up slightly) -->
+                <path d="M 120 160 Q 220 110 260 120" stroke="#555" stroke-width="1.3" fill="none" marker-end="url(#arrowhead)"/>
+                <text x="185" y="118" class="trans-label">digit.digit</text>
+
+                <!-- → q3 IDENT (horizontal) -->
+                <line x1="122" y1="170" x2="260" y2="170" stroke="#555" stroke-width="1.3" marker-end="url(#arrowhead)"/>
+                <text x="180" y="163" class="trans-label">letter/_</text>
+
+                <!-- → q4 OP (down) -->
+                <path d="M 110 192 Q 180 240 260 230" stroke="#555" stroke-width="1.3" fill="none" marker-end="url(#arrowhead)"/>
+                <text x="168" y="232" class="trans-label">op char</text>
+
+                <!-- → q5 STRING (far down) -->
+                <path d="M 100 200 Q 160 290 260 285" stroke="#555" stroke-width="1.3" fill="none" marker-end="url(#arrowhead)"/>
+                <text x="155" y="295" class="trans-label">" or '</text>
+
+                <!-- → ERROR (top right of q0) -->
+                <path d="M 118 148 Q 150 80 200 75 Q 750 10 800 60" stroke="#ff4d6d" stroke-width="1.2" fill="none" stroke-dasharray="5,3" marker-end="url(#arrowhead-err)"/>
+                <text x="400" y="25" class="trans-label-err">invalid char</text>
+
+                <!-- ── TOKEN STATES ─────────────── -->
+
+                <!-- q1: INTEGER -->
+                <g id="state-q1" class="dfa-state">
+                    <circle cx="320" cy="70" r="32" class="state-circle accept-state"/>
+                    <circle cx="320" cy="70" r="38" class="accept-ring"/>
+                    <text x="320" y="67" class="state-label">q₁</text>
+                    <text x="320" y="80" class="state-name">INT</text>
+                </g>
+                <!-- self loop on q1 for digits -->
+                <path d="M 310 35 Q 280 5 330 32" stroke="#555" stroke-width="1.2" fill="none" marker-end="url(#arrowhead)"/>
+                <text x="284" y="18" class="trans-label">digit</text>
+
+                <!-- q2: FLOAT -->
+                <g id="state-q2" class="dfa-state">
+                    <circle cx="320" cy="165" r="32" class="state-circle accept-state"/>
+                    <circle cx="320" cy="165" r="38" class="accept-ring"/>
+                    <text x="320" y="162" class="state-label">q₂</text>
+                    <text x="320" y="175" class="state-name">FLOAT</text>
+                </g>
+                <!-- self loop on q2 -->
+                <path d="M 314 131 Q 360 105 338 134" stroke="#555" stroke-width="1.2" fill="none" marker-end="url(#arrowhead)"/>
+                <text x="340" y="115" class="trans-label">digit</text>
+
+                <!-- q3: IDENTIFIER / KEYWORD -->
+                <g id="state-q3" class="dfa-state">
+                    <circle cx="320" cy="260" r="32" class="state-circle accept-state"/>
+                    <circle cx="320" cy="260" r="38" class="accept-ring"/>
+                    <text x="320" y="257" class="state-label">q₃</text>
+                    <text x="320" y="270" class="state-name">IDENT</text>
+                </g>
+                <!-- self loop q3 -->
+                <path d="M 300 228 Q 260 205 295 228" stroke="#555" stroke-width="1.2" fill="none" marker-end="url(#arrowhead)"/>
+                <text x="248" y="210" class="trans-label">alnum/_</text>
+
+                <!-- KEYWORD branch from q3 -->
+                <path d="M 352 260 Q 420 255 470 250" stroke="#555" stroke-width="1.2" fill="none" marker-end="url(#arrowhead)"/>
+                <text x="398" y="246" class="trans-label">if in table</text>
+                <g id="state-kw" class="dfa-state">
+                    <circle cx="510" cy="250" r="28" class="state-circle accept-state kw-state"/>
+                    <circle cx="510" cy="250" r="34" class="accept-ring"/>
+                    <text x="510" y="247" class="state-label" font-size="11">q₃ₖ</text>
+                    <text x="510" y="260" class="state-name">KEYW</text>
+                </g>
+
+                <!-- q4: OPERATOR -->
+                <g id="state-q4" class="dfa-state">
+                    <circle cx="480" cy="165" r="32" class="state-circle accept-state op-state"/>
+                    <circle cx="480" cy="165" r="38" class="accept-ring"/>
+                    <text x="480" y="162" class="state-label">q₄</text>
+                    <text x="480" y="175" class="state-name">OP</text>
+                </g>
+                <!-- Arrow from q3 op to ACCEPT -->
+                <line x1="352" y1="165" x2="440" y2="165" stroke="#555" stroke-width="1.2" marker-end="url(#arrowhead)"/>
+                <text x="380" y="158" class="trans-label">op char</text>
+
+                <!-- q5: STRING -->
+                <g id="state-q5" class="dfa-state">
+                    <circle cx="480" cy="70" r="32" class="state-circle accept-state str-state"/>
+                    <circle cx="480" cy="70" r="38" class="accept-ring"/>
+                    <text x="480" y="67" class="state-label">q₅</text>
+                    <text x="480" y="80" class="state-name">STR</text>
+                </g>
+                <path d="M 352 70 Q 400 60 440 68" stroke="#555" stroke-width="1.2" fill="none" marker-end="url(#arrowhead)"/>
+                <!-- self loop string -->
+                <path d="M 470 35 Q 440 5 490 32" stroke="#555" stroke-width="1.2" fill="none" marker-end="url(#arrowhead)"/>
+                <text x="438" y="18" class="trans-label">any char</text>
+
+                <!-- ACCEPT states (right side) -->
+                <g id="accept-block">
+                    <text x="650" y="80" class="section-tag">ACCEPT</text>
+                    <text x="650" y="95" class="section-tag">STATES</text>
+
+                    <circle cx="660" cy="120" r="20" class="accept-final"/>
+                    <text x="660" y="124" class="accept-label">INT</text>
+
+                    <circle cx="660" cy="170" r="20" class="accept-final"/>
+                    <text x="660" y="174" class="accept-label">FLT</text>
+
+                    <circle cx="660" cy="220" r="20" class="accept-final"/>
+                    <text x="660" y="224" class="accept-label">ID</text>
+
+                    <circle cx="660" cy="270" r="20" class="accept-final"/>
+                    <text x="660" y="274" class="accept-label">KW</text>
+
+                    <!-- arrows from states → accept -->
+                    <line x1="522" y1="70" x2="637" y2="118" stroke="#555" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrowhead)"/>
+                    <line x1="512" y1="165" x2="638" y2="168" stroke="#555" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrowhead)"/>
+                    <line x1="542" y1="250" x2="638" y2="222" stroke="#555" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrowhead)"/>
+                    <line x1="538" y1="255" x2="638" y2="268" stroke="#555" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrowhead)"/>
+                </g>
+
+                <!-- ERROR state -->
+                <g id="state-err" class="dfa-state">
+                    <circle cx="820" cy="80" r="30" class="state-circle error-state"/>
+                    <text x="820" y="77" class="state-label" fill="#ff4d6d">qₑ</text>
+                    <text x="820" y="90" class="state-name" fill="#ff4d6d">ERR</text>
+                </g>
+            </svg>
+        </div>
+
+        <!-- State Legend -->
+        <div class="legend">
+            <div class="legend-item"><span class="dot dot-start"></span> Start</div>
+            <div class="legend-item"><span class="dot dot-int"></span> Integer</div>
+            <div class="legend-item"><span class="dot dot-float"></span> Float</div>
+            <div class="legend-item"><span class="dot dot-ident"></span> Identifier</div>
+            <div class="legend-item"><span class="dot dot-kw"></span> Keyword</div>
+            <div class="legend-item"><span class="dot dot-op"></span> Operator</div>
+            <div class="legend-item"><span class="dot dot-str"></span> String</div>
+            <div class="legend-item"><span class="dot dot-err"></span> Error</div>
+        </div>
+    </section>
+
+    <!-- ── INPUT ────────────────────────────────── -->
+    <section class="card input-section">
+        <h2>Input Source Code</h2>
+        <p class="section-sub">Enter any code snippet. The DFA will scan each character, transition between states, and emit tokens.</p>
+        <div class="editor-wrap">
+            <div class="line-numbers" id="lineNumbers">1</div>
+            <textarea id="code" spellcheck="false" oninput="updateLineNumbers()"
+                placeholder="int x = 5 + 3;
+float pi = 3.14;
+if x >= 10 then return x;
+while count != 0 do count = count - 1;
+name = &quot;Alice&quot;"></textarea>
+        </div>
+        <div class="btn-row">
+            <button class="btn-primary" onclick="analyze()">
+                <span>Analyze Tokens</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="13 2 13 9 20 9"/><path d="M20 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l7 7z"/></svg>
+            </button>
+            <button class="btn-ghost" onclick="clearAll()">Clear</button>
+            <button class="btn-ghost" onclick="loadSample()">Load Sample Code</button>
+        </div>
+    </section>
+
+    <!-- ── TOKEN TABLE ──────────────────────────── -->
+    <section class="card output-section" id="outputSection" style="display:none">
+        <div class="output-header">
+            <h2>Token Analysis Table</h2>
+            <div class="stats-row" id="statsRow"></div>
+        </div>
+
+        <div class="scanner-bar" id="scannerBar">
+            <div class="scanner-pulse"></div>
+            <span>Scanning tokens...</span>
+        </div>
+
+        <div class="table-wrap">
+            <table id="tokenTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Lexeme</th>
+                        <th>Token Type</th>
+                        <th>DFA State</th>
+                        <th>Line</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody id="tokenBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Error Area -->
+        <div id="errorArea" style="display:none" class="error-banner"></div>
+    </section>
+
+    <!-- ── SYMBOL TABLE ─────────────────────────── -->
+    <section class="card" id="symbolSection" style="display:none">
+        <h2>Symbol Table <span class="badge">Bonus Feature</span></h2>
+        <p class="section-sub">Records all identifiers found in the source — simulating what a compiler's symbol table would look like.</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Identifier</th><th>First Seen (Line)</th><th>Occurrences</th><th>Category</th></tr>
+                </thead>
+                <tbody id="symbolBody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ── TOKEN FREQUENCY ──────────────────────── -->
+    <section class="card" id="freqSection" style="display:none">
+        <h2>Token Frequency Analysis <span class="badge">Bonus Feature</span></h2>
+        <p class="section-sub">A visual breakdown of how many tokens of each type were found.</p>
+        <div id="freqChart" class="freq-chart"></div>
+    </section>
+
+</main>
+
+<footer>
+    <p>Theory of Computation · Lexical Pattern Analyzer using Finite Automata</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
